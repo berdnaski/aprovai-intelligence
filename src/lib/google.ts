@@ -1,6 +1,6 @@
-import {TABS,parseRows,EMPTY,type Database,type Tab,type Lead,type Update,idOf,localDate,STAGES} from './model'
-export const SPREADSHEET_ID=import.meta.env.VITE_SPREADSHEET_ID||'1nNwmqYvSro31EIWFin6c76HET7ogitH-vwdGnITxP7Q'
-export const CLIENT_ID=import.meta.env.VITE_GOOGLE_CLIENT_ID||''
+import {TABS,parseRows,EMPTY,type Database,type Tab,type Lead,type Update,idOf,localDate,STAGES} from './model.ts'
+export const SPREADSHEET_ID=import.meta.env?.VITE_SPREADSHEET_ID||'1nNwmqYvSro31EIWFin6c76HET7ogitH-vwdGnITxP7Q'
+export const CLIENT_ID=import.meta.env?.VITE_GOOGLE_CLIENT_ID||''
 export const SHEET_URL=`https://docs.google.com/spreadsheets/d/${encodeURIComponent(SPREADSHEET_ID)}/edit`
 const SCOPE='https://www.googleapis.com/auth/spreadsheets openid email'
 type TokenResponse={access_token?:string;expires_in?:number|string;error?:string;error_description?:string;scope?:string}
@@ -11,7 +11,7 @@ export function authorize():Promise<Session>{return new Promise((resolve,reject)
 export function revoke(session:Session){try{window.google?.accounts.oauth2.revoke(session.token,()=>{})}catch{}}
 export class AuthExpired extends Error{}
 const root=`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(SPREADSHEET_ID)}`
-async function request<T>(s:Session,path:string,init?:RequestInit):Promise<T>{if(Date.now()>=s.expiresAt)throw new AuthExpired('Autorização expirada. Reconecte sua conta Google.');const r=await fetch(root+path,{...init,headers:{Authorization:`Bearer ${s.token}`,'Content-Type':'application/json',...init?.headers},cache:'no-store'});if(r.status===401)throw new AuthExpired('Autorização expirada. Reconecte sua conta Google.');if(!r.ok){const j=await r.json().catch(()=>null);throw new Error(r.status===403?'Sem permissão para acessar a planilha. Verifique o compartilhamento, a API Sheets e o consentimento OAuth.':j?.error?.message||`Google Sheets: HTTP ${r.status}`)}return r.json()}
+export async function request<T>(s:Session,path:string,init?:RequestInit):Promise<T>{if(Date.now()>=s.expiresAt)throw new AuthExpired('Autorização expirada. Reconecte sua conta Google.');const r=await fetch(root+path,{...init,headers:{Authorization:`Bearer ${s.token}`,'Content-Type':'application/json',...init?.headers},cache:'no-store'});if(r.status===401)throw new AuthExpired('Autorização expirada. Reconecte sua conta Google.');if(!r.ok){const j=await r.json().catch(()=>null);throw new Error(r.status===403?'Sem permissão para acessar a planilha. Verifique o compartilhamento, a API Sheets e o consentimento OAuth.':j?.error?.message||`Google Sheets: HTTP ${r.status}`)}return r.json()}
 const RANGES:Record<Tab,string>={Empresas:'A:AG',Decisores:'A:P',Pipeline:'A:K','Interações':'A:J',Fontes:'A:I',Descartados:'A:L','Execuções':'A:O','Configurações':'A:C',Dashboard:'A:C'}
 const required:Partial<Record<Tab,string[]>>={Empresas:['ID empresa','Nome fantasia','Fit Score','Access Score','Segmento','Data descoberta','Status pesquisa','Não contatar'],Decisores:['ID decisor','ID empresa','Nome completo'],Pipeline:['ID oportunidade','ID empresa','Etapa','Responsável','Última interação','Próxima ação','Data próxima ação','Observações manuais'],'Interações':['ID interação','ID empresa','ID decisor','Data','Canal','Responsável','Resumo','Resultado','Próximo passo','Data próximo passo'],Fontes:['ID fonte','ID empresa','URL pública']}
 type ValueRange={range:string;values?:unknown[][]}
